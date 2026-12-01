@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sahim's Study App</title>
+<meta name="description" content="Mr. Sahim's personal offline study app with multiple choice questions, spaced repetition and mock exams.">
+<meta name="theme-color" content="#2b4fd8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f7fb;--fg:#16213e;--card:#fff;--surface:#eef1f8;--muted:#5d6785;--border:#dfe3ee;
+  --primary:#2b4fd8;--primary-fg:#fff;--secondary:#e7ecfb;--secondary-fg:#1f3aa8;
+  --gold:#e09a1a;--gold-soft:#fdf1d8;--ok:#1f9d61;--bad:#d64545;
+  --shadow:0 1px 2px rgba(22,33,62,.06);--shadow-md:0 4px 14px rgba(22,33,62,.08);
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1424;--fg:#e8ecf8;--card:#151c31;--surface:#182038;--muted:#9aa4c4;--border:#27304d;
+  --primary:#6f8cff;--primary-fg:#0b1022;--secondary:#1f2a4a;--secondary-fg:#c9d4ff;
+  --gold:#f0b445;--gold-soft:#3a2f17;--ok:#34c27f;--bad:#f06a6a;
+  --shadow:0 1px 2px rgba(0,0,0,.4);--shadow-md:0 4px 14px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+#app{max-width:680px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--serif);margin:0}
+h1{font-size:1.7rem}h2{font-size:1.15rem;font-weight:600}
+p{margin:0;line-height:1.5}
+.muted{color:var(--muted)}
+.header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:1.15rem}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:12px}
+.hero{box-shadow:var(--shadow-md);border-radius:20px}
+.hello{font-family:var(--serif);font-size:1.55rem;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.78rem;color:var(--muted)}
+.countdown{color:var(--gold);font-weight:600}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;background:var(--primary);color:var(--primary-fg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.outline{background:transparent;color:var(--fg);border:1.5px solid var(--border)}
+.btn.soft{background:var(--secondary);color:var(--secondary-fg)}
+.btn.ghost{background:transparent;color:var(--fg);padding:8px 10px;min-height:40px}
+.btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.full{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>.btn{flex:1}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mode{font:inherit;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:2px;cursor:pointer;box-shadow:var(--shadow)}
+.mode:disabled{opacity:.5;cursor:default}
+.mode .e{font-size:1.4rem}
+.mode b{font-weight:600}.mode span{font-size:.8rem;color:var(--muted)}
+.group-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-top:8px}
+.item{font:inherit;text-align:left;width:100%;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:var(--shadow)}
+.item-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.item-name{font-family:var(--serif);font-size:1.12rem}
+.pct{font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums}
+.small{font-size:.84rem;color:var(--muted)}
+.bar{height:6px;border-radius:99px;background:var(--surface);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold-soft);color:var(--gold);align-self:flex-start}
+.mnemonic{background:var(--gold-soft);border-radius:12px;padding:12px 14px}
+.mnemonic .t{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+.summary{white-space:pre-wrap;line-height:1.65}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:12px;width:100%}
+textarea{min-height:160px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:.85rem}
+label{font-weight:600;font-size:.9rem}
+pre{white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:var(--surface);padding:12px;border-radius:10px;margin:8px 0 0}
+ol{margin:0;padding-left:22px;line-height:1.6}
+.error{color:var(--bad);font-size:.9rem}
+.footnote{text-align:center;font-size:.8rem;color:var(--muted)}
+/* quiz */
+.qtop{display:flex;align-items:center;gap:8px}
+.qtop .mid{flex:1;min-width:0;display:flex;flex-direction:column}
+.qtop .mid b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{font-weight:700;font-variant-numeric:tabular-nums;background:var(--secondary);color:var(--secondary-fg);padding:6px 12px;border-radius:99px}
+.timer.low{background:var(--bad);color:#fff}
+.question{font-family:var(--serif);font-size:1.25rem;line-height:1.4;font-weight:500}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{font:inherit;font-size:1rem;text-align:left;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;min-height:54px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--fg);cursor:pointer}
+.opt .l{flex-shrink:0;width:28px;height:28px;border-radius:99px;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:var(--secondary);color:var(--secondary-fg)}
+.opt.correct{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.opt.correct .l{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
+.opt.wrong .l{background:var(--bad);color:#fff}
+.opt.dim{opacity:.55}
+.opt.selected{border-color:var(--primary);background:var(--secondary)}
+.opt.selected .l{background:var(--primary);color:var(--primary-fg)}
+.fb{border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.fb.ok{background:color-mix(in srgb,var(--ok) 11%,var(--card))}
+.fb.bad{background:color-mix(in srgb,var(--bad) 11%,var(--card))}
+.conf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big{font-size:3rem;text-align:center}
+.center{text-align:center;align-items:center}
+.review-item{border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
+.okc{color:var(--ok)}.badc{color:var(--bad)}
+.install{background:var(--secondary);color:var(--secondary-fg);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.install p{flex:1;font-size:.92rem}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ===================== Storage ===================== */
+const KEY = "sahim-study-app-v1";
+const DAY = 864e5;
+const empty = () => ({ version: 1, name: "Mr. Sahim", theme: "auto", subjects: [], topics: [], questions: [], progress: {}, streak: 0, answeredToday: 0 });
+function load() {
+  try { const r = localStorage.getItem(KEY); return r ? { ...empty(), ...JSON.parse(r), version: 1 } : empty(); }
+  catch (e) { return empty(); }
+}
+let S = load();
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { persist(); render(); }
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ===================== Study logic ===================== */
+function currentStreak() {
+  if (!S.lastStudyDay) return 0;
+  const t = dayKey(new Date()), y = dayKey(new Date(Date.now() - DAY));
+  return S.lastStudyDay === t || S.lastStudyDay === y ? S.streak : 0;
+}
+const isDue = (p, now) => !p || p.due <= now;
+const isWeak = (p) => !!p && (p.lastCorrect === false || p.wrong > p.correct || p.lastConfidence === "guessed");
+function accuracy(ids) {
+  let c = 0, t = 0;
+  ids.forEach((id) => { const p = S.progress[id]; if (p) { c += p.correct; t += p.correct + p.wrong; } });
+  return t ? Math.round((c / t) * 100) : null;
+}
+function recordAnswer(qid, correct, confidence) {
+  const now = Date.now();
+  const prev = S.progress[qid] || { due: now, interval: 0, reps: 0, correct: 0, wrong: 0 };
+  let interval = prev.interval, due;
+  if (!correct) { interval = 0; due = now + 10 * 60 * 1000; }
+  else if (confidence === "guessed") { interval = 1; due = now + DAY; }
+  else if (confidence === "unsure") { interval = prev.interval < 1 ? 1 : Math.ceil(prev.interval * 1.5); due = now + interval * DAY; }
+  else { interval = prev.interval < 1 ? 3 : Math.ceil(prev.interval * 2.5); due = now + interval * DAY; }
+  S.progress[qid] = { ...prev, due, interval, reps: prev.reps + 1, correct: prev.correct + (correct ? 1 : 0), wrong: prev.wrong + (correct ? 0 : 1), lastCorrect: correct, lastConfidence: confidence };
+  const t = dayKey(new Date()), y = dayKey(new Date(now - DAY));
+  if (S.lastStudyDay === t) S.answeredToday++;
+  else { S.streak = S.lastStudyDay === y ? S.streak + 1 : 1; S.answeredToday = 1; }
+  S.lastStudyDay = t;
+  persist();
+}
+function orderForStudy(qs) {
+  const now = Date.now();
+  const due = shuffle(qs.filter((q) => isDue(S.progress[q.id], now)))
+    .sort((a, b) => Number(isWeak(S.progress[b.id])) - Number(isWeak(S.progress[a.id])));
+  return [...due, ...shuffle(qs.filter((q) => !isDue(S.progress[q.id], now)))];
+}
+
+/* ===================== Import ===================== */
+function resolveAnswer(answer, options) {
+  if (typeof answer === "number" && answer >= 0 && answer < options.length) return answer;
+  if (typeof answer === "string") {
+    const t = answer.trim();
+    if (/^[A-Ha-h]$/.test(t)) { const i = t.toUpperCase().charCodeAt(0) - 65; if (i < options.length) return i; }
+    const i = options.findIndex((o) => o.trim().toLowerCase() === t.toLowerCase());
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+const cleanJson = (t) => t.replace(/^﻿/, "").replace(/```(json)?/gi, "").trim();
+function importPack(text) {
+  let parsed;
+  try { parsed = JSON.parse(cleanJson(text)); }
+  catch (e) { throw new Error("This does not look like a question pack. Copy the whole pack from Claude, including the first { and the last }."); }
+  const packs = Array.isArray(parsed) ? parsed : [parsed];
+  const r = { subjects: 0, topics: 0, questions: 0, skipped: 0 };
+  for (const pack of packs) {
+    const name = String(pack.subject || "").trim();
+    if (!name) throw new Error("A pack is missing its subject name.");
+    const year = Number(pack.year) || 1, semester = Number(pack.semester) || 1;
+    let sub = S.subjects.find((x) => x.name.toLowerCase() === name.toLowerCase() && x.year === year && x.semester === semester);
+    if (!sub) { sub = { id: newId(), name, year, semester, createdAt: Date.now() }; S.subjects.push(sub); r.subjects++; }
+    if (pack.examDate) sub.examDate = pack.examDate;
+    for (const rt of pack.topics || []) {
+      const tname = String(rt.name || "General").trim();
+      const mn = (rt.mnemonics || []).filter((m) => m && m.text).map((m) => ({ title: m.title || "Mnemonic", text: m.text }));
+      let topic = S.topics.find((t) => t.subjectId === sub.id && t.name.toLowerCase() === tname.toLowerCase());
+      if (!topic) { topic = { id: newId(), subjectId: sub.id, name: tname, summary: rt.summary, mnemonics: mn }; S.topics.push(topic); r.topics++; }
+      else {
+        if (rt.summary) topic.summary = rt.summary;
+        const have = new Set(topic.mnemonics.map((m) => m.text));
+        topic.mnemonics.push(...mn.filter((m) => !have.has(m.text)));
+      }
+      for (const rq of rt.questions || []) {
+        const q = String(rq.q || rq.question || "").trim();
+        const options = Array.isArray(rq.options) ? rq.options.map(String) : [];
+        const answer = resolveAnswer(rq.answer, options);
+        if (!q || options.length < 2 || answer < 0) { r.skipped++; continue; }
+        if (S.questions.some((x) => x.topicId === topic.id && x.question.toLowerCase() === q.toLowerCase())) { r.skipped++; continue; }
+        S.questions.push({ id: newId(), subjectId: sub.id, topicId: topic.id, question: q, options, answer, explanation: rq.explanation || "", highYield: !!rq.highYield });
+        r.questions++;
+      }
+    }
+  }
+  persist();
+  return r;
+}
+
+const CLAUDE_INSTRUCTIONS = `Make a question pack for "Sahim's Study App" from the lecturer notes and past papers I attach.
+- Focus on what is most likely to be examined at JKUAT; set "highYield": true for topics that appear in past papers or are emphasised.
+- Multiple choice questions with 4 options, one correct, wrong options must be plausible.
+- Give a short explanation for each answer, in full words with no abbreviations.
+- Add a short exam-style summary and simple mnemonics for each topic (any method that is easiest to remember).
+Reply with only JSON in exactly this format:
+{
+  "subject": "Subject name",
+  "year": 1,
+  "semester": 1,
+  "examDate": "2026-12-10",
+  "topics": [
+    {
+      "name": "Topic name",
+      "summary": "Short exam notes",
+      "mnemonics": [{ "title": "What it helps remember", "text": "The mnemonic" }],
+      "questions": [
+        { "q": "Question?", "options": ["A", "B", "C", "D"], "answer": "B", "explanation": "Why", "highYield": true }
+      ]
+    }
+  ]
+}`;
+
+const STARTER = {"subject":"Physiology","year":1,"semester":1,"topics":[{"name":"Muscle physiology","summary":"Sarcomere is the functional contractile unit, from one Z line to the next Z line. Acetylcholine is released at the neuromuscular junction. Action potential spreads along T tubules. Calcium is released from the sarcoplasmic reticulum. Calcium binds troponin C. Tropomyosin moves and exposes myosin binding sites on actin. Cross bridges form. Adenosine triphosphate detaches myosin from actin. During contraction the A band stays the same; the I band and H zone shorten.","mnemonics":[{"title":"Bands during contraction","text":"\"A stays, HI shrinks\" — the A band stays the same length, while the H zone and I band shorten."},{"title":"Steps of excitation-contraction coupling","text":"\"All The Smart Cats Take The Cross Road\" — Acetylcholine, T tubules, Sarcoplasmic reticulum, Calcium, Troponin C, Tropomyosin moves, Cross bridges, Relaxation needs adenosine triphosphate."}],"questions":[{"q":"The functional contractile unit of skeletal muscle, found between two Z lines, is the:","options":["Sarcomere","Myofibril","Sarcolemma","Fascicle"],"answer":"A","explanation":"The sarcomere runs from one Z line to the next Z line. A myofibril is a chain of many sarcomeres. The sarcolemma is the cell membrane. A fascicle is a bundle of muscle fibres.","highYield":true},{"q":"In skeletal muscle, calcium ions initiate contraction by binding to:","options":["Troponin C","Tropomyosin","Calmodulin","Myosin light chain"],"answer":"A","explanation":"Calcium binds troponin C, which moves tropomyosin and exposes the binding sites on actin. Calmodulin is the calcium-binding protein in smooth muscle, not skeletal muscle.","highYield":true},{"q":"The main store of calcium released during skeletal muscle contraction is the:","options":["Sarcoplasmic reticulum","Transverse tubules","Mitochondria","Nucleus"],"answer":"A","explanation":"Calcium is stored in the terminal cisternae of the sarcoplasmic reticulum and released through ryanodine receptors. Transverse tubules carry the action potential into the fibre but do not store calcium.","highYield":true},{"q":"Which band of the sarcomere does not change in length during contraction?","options":["A band","I band","H zone","Whole sarcomere"],"answer":"A","explanation":"The A band is the length of the thick (myosin) filaments, which do not shorten. The I band, the H zone and the sarcomere all shorten as the filaments slide.","highYield":true},{"q":"The neurotransmitter released at the neuromuscular junction of skeletal muscle is:","options":["Acetylcholine","Noradrenaline","Dopamine","Gamma-aminobutyric acid"],"answer":"A","explanation":"Motor neurons release acetylcholine, which acts on nicotinic receptors on the motor end plate. Noradrenaline is the main sympathetic postganglionic neurotransmitter.","highYield":false},{"q":"Rigor mortis occurs after death because:","options":["There is no adenosine triphosphate to detach myosin heads from actin","Calcium is pumped back into the sarcoplasmic reticulum","Acetylcholine is broken down by acetylcholinesterase","Actin filaments are digested by enzymes"],"answer":"A","explanation":"Adenosine triphosphate is needed to release myosin from actin. Without it, cross bridges stay attached and muscles become stiff.","highYield":false},{"q":"A muscle fibre type that is rich in myoglobin and resistant to fatigue is:","options":["Type I (slow oxidative) fibre","Type IIb (fast glycolytic) fibre","Type IIa (fast oxidative glycolytic) fibre only","Smooth muscle fibre"],"answer":"A","explanation":"Type I slow oxidative fibres are red, have many mitochondria and much myoglobin, and resist fatigue, for example in postural muscles. Type IIb fibres fatigue quickly.","highYield":true}]}]};
+
+/* ===================== Helpers for views ===================== */
+const CAP = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`;
+const LETTERS = "ABCDEFGH";
+function daysUntil(date) {
+  if (!date) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const now = new Date();
+  return Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / DAY);
+}
+function countdownText(days) {
+  if (days === null || days < 0) return "";
+  if (days === 0) return "Exam today! You have got this 💪";
+  if (days === 1) return "Exam tomorrow ⏳";
+  return `Exam in ${days} days ⏳`;
+}
+function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+const bar = (v) => `<div class="bar"><i style="width:${v || 0}%"></i></div>`;
+function toast(msg) {
+  const t = document.createElement("div");
+  t.textContent = msg;
+  t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:99;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)";
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function applyTheme() {
+  const dark = S.theme === "dark" || (S.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+
+/* ===================== State of the screen ===================== */
+let view = { name: "home" };
+let quiz = null;
+let addOpen = false;
+let installEvent = null;
+let timerHandle = null;
+
+function header(showHome) {
+  return `<div class="header">
+    ${showHome ? `<button class="btn ghost" data-a="go" data-v="home">← Home</button>` : `<div class="brand"><span class="logo">${CAP}</span>Sahim's Study App</div>`}
+    <button class="btn ghost" data-a="go" data-v="settings" aria-label="Settings">⚙️</button>
+  </div>`;
+}
+
+/* ===================== Views ===================== */
+function renderHome() {
+  const now = Date.now();
+  const due = S.questions.filter((q) => isDue(S.progress[q.id], now));
+  const overall = accuracy(S.questions.map((q) => q.id));
+  const weak = S.questions.filter((q) => isWeak(S.progress[q.id]));
+  const hy = S.questions.filter((q) => q.highYield);
+  const bm = S.questions.filter((q) => S.progress[q.id]?.bookmarked);
+  const next = S.subjects.map((x) => ({ x, d: daysUntil(x.examDate) })).filter((e) => e.d !== null && e.d >= 0).sort((a, b) => a.d - b.d)[0];
+  const groups = {};
+  [...S.subjects].sort((a, b) => b.year - a.year || b.semester - a.semester || a.name.localeCompare(b.name))
+    .forEach((s) => { const k = `Year ${s.year} · Semester ${s.semester}`; (groups[k] = groups[k] || []).push(s); });
+
+  return `${header(false)}
+  ${installEvent ? `<div class="install"><span style="font-size:1.5rem">📲</span><p>Install the app on your phone so it opens without Wi-Fi.</p><button class="btn" data-a="install">Install</button></div>` : ""}
+  <section class="card hero">
+    <div class="hello">${greeting()}, ${esc(S.name)} 👋</div>
+    <p class="muted">${due.length ? "Small steps every day build big results. Let us revise! 📚" : S.questions.length ? "All caught up! Great discipline 🌟" : "Import your first question pack to begin 🚀"}</p>
+    <div class="stats">
+      <div class="stat"><b>🔥 ${currentStreak()}</b><span>day streak</span></div>
+      <div class="stat"><b>${due.length}</b><span>due today</span></div>
+      <div class="stat"><b>${overall === null ? "—" : overall + "%"}</b><span>accuracy</span></div>
+    </div>
+    ${next ? `<p class="countdown">${esc(next.x.name)}: ${countdownText(next.d)}</p>` : ""}
+    <button class="btn full" data-a="daily" ${due.length ? "" : "disabled"}>${due.length ? `Start daily review (${Math.min(30, due.length)})` : "Nothing due right now"}</button>
+  </section>
+  ${S.questions.length ? `<section class="modes">
+    <button class="mode" data-a="weak" ${weak.length ? "" : "disabled"}><span class="e">🎯</span><b>Weak topics</b><span>${weak.length} questions</span></button>
+    <button class="mode" data-a="hy" ${hy.length ? "" : "disabled"}><span class="e">🔥</span><b>High yield</b><span>${hy.length} questions</span></button>
+    <button class="mode" data-a="bm" ${bm.length ? "" : "disabled"}><span class="e">🔖</span><b>Bookmarks</b><span>${bm.length} saved</span></button>
+    <button class="mode" data-a="mockAll"><span class="e">⏱️</span><b>Mock exam</b><span>Timed, mixed</span></button>
+  </section>` : ""}
+  <div class="row">
+    <button class="btn" data-a="go" data-v="import">📥 Import questions</button>
+    <button class="btn outline" data-a="toggleAdd">＋ Add subject</button>
+  </div>
+  ${addOpen ? `<section class="card">
+    <h2>Add a subject</h2>
+    <input id="newName" placeholder="Subject name, for example Neuroanatomy">
+    <div class="row">
+      <select id="newYear">${[1, 2, 3, 4, 5].map((y) => `<option value="${y}">Year ${y}</option>`).join("")}</select>
+      <select id="newSem">${[1, 2, 3].map((x) => `<option value="${x}">Semester ${x}</option>`).join("")}</select>
+    </div>
+    <button class="btn" data-a="addSubject">Add subject</button>
+  </section>` : ""}
+  ${S.subjects.length === 0 ? `<section class="card">
+    <h2>Your subjects will appear here 🎓</h2>
+    <p class="muted">Want to try the app first? Load a small sample on muscle physiology.</p>
+    <button class="btn soft" data-a="starter">Load starter pack</button>
+  </section>` : ""}
+  ${Object.entries(groups).map(([label, subs]) => `<div class="group-label">${label}</div>
+    ${subs.map((s) => {
+      const qs = S.questions.filter((q) => q.subjectId === s.id);
+      const acc = accuracy(qs.map((q) => q.id));
+      const d = qs.filter((q) => isDue(S.progress[q.id], now)).length;
+      const cd = countdownText(daysUntil(s.examDate));
+      return `<button class="item" data-a="subject" data-id="${s.id}">
+        <div class="item-top"><span class="item-name">${esc(s.name)}</span><span class="pct">${acc === null ? "New" : acc + "%"}</span></div>
+        <span class="small">${qs.length} questions · ${d} due${cd ? " · " + cd : ""}</span>${bar(acc)}</button>`;
+    }).join("")}`).join("")}
+  <p class="footnote">📴 Works without Wi-Fi once installed · 💾 Download a backup in Settings now and then</p>`;
+}
+
+function renderSubject() {
+  const s = S.subjects.find((x) => x.id === view.id);
+  if (!s) { view = { name: "home" }; return renderHome(); }
+  const qs = S.questions.filter((q) => q.subjectId === s.id);
+  const topics = S.topics.filter((t) => t.subjectId === s.id);
+  const cd = countdownText(daysUntil(s.examDate));
+  return `${header(true)}
+  <h1>${esc(s.name)}</h1>
+  <p class="muted">Year ${s.year} · Semester ${s.semester} · ${qs.length} questions</p>
+  ${cd ? `<p class="countdown">${cd}</p>` : ""}
+  <div class="row">
+    <button class="btn" data-a="practiseSubject" ${qs.length ? "" : "disabled"}>✏️ Practise</button>
+    <button class="btn outline" data-a="mockSubject" ${qs.length ? "" : "disabled"}>⏱️ Mock exam</button>
+  </div>
+  <section class="card">
+    <h2>Topics</h2>
+    ${topics.length ? "" : `<p class="muted">No topics yet. Import a question pack for this subject.</p>`}
+    ${topics.map((t) => {
+      const tq = qs.filter((q) => q.topicId === t.id);
+      const acc = accuracy(tq.map((q) => q.id));
+      return `<button class="item" data-a="topic" data-id="${t.id}">
+        <div class="item-top"><b>${esc(t.name)}</b>${tq.some((q) => q.highYield) ? `<span class="badge">🔥 High yield</span>` : ""}</div>
+        <span class="small">${tq.length} questions · ${acc === null ? "not started" : acc + "%"}</span>${acc === null ? "" : bar(acc)}</button>`;
+    }).join("")}
+  </section>
+  <section class="card">
+    <label for="examDate">Exam date 📅</label>
+    <input type="date" id="examDate" value="${esc(s.examDate || "")}" data-change="examDate">
+  </section>
+  <button class="btn danger" data-a="deleteSubject">🗑️ Delete this subject</button>`;
+}
+
+function renderTopic() {
+  const t = S.topics.find((x) => x.id === view.id);
+  if (!t) { view = { name: "home" }; return renderHome(); }
+  const qs = S.questions.filter((q) => q.topicId === t.id);
+  const acc = accuracy(qs.map((q) => q.id));
+  return `<div class="header"><button class="btn ghost" data-a="subject" data-id="${t.subjectId}">← Back</button></div>
+  <h1>${esc(t.name)}</h1>
+  <p class="muted">${qs.length} questions${acc !== null ? ` · ${acc}% correct so far` : ""}</p>
+  <button class="btn full" data-a="practiseTopic" ${qs.length ? "" : "disabled"}>Practise this topic ✏️</button>
+  ${t.summary ? `<section class="card"><h2>Summary notes 📝</h2><p class="summary">${esc(t.summary)}</p></section>` : ""}
+  ${t.mnemonics.length ? `<section class="card"><h2>Mnemonics 🧠</h2>${t.mnemonics.map((m) => `<div class="mnemonic"><div class="t">${esc(m.title)}</div><p><b>${esc(m.text)}</b></p></div>`).join("")}</section>` : ""}`;
+}
+
+function renderImport() {
+  return `${header(true)}
+  <h1>Import questions</h1>
+  <section class="card">
+    <h2>How to add new questions 📥</h2>
+    <ol><li>Tap <b>Copy instructions for Claude</b>.</li><li>Open Claude, paste the instructions and attach your lecturer notes or past papers.</li><li>Copy Claude's question pack and paste it below, or upload the saved file.</li></ol>
+    <button class="btn soft" data-a="copyInstructions">📋 Copy instructions for Claude</button>
+    <details><summary class="small">See the instructions</summary><pre>${esc(CLAUDE_INSTRUCTIONS)}</pre></details>
+  </section>
+  <section class="card">
+    <h2>Paste the question pack</h2>
+    <textarea id="packText" placeholder='Paste here. It starts with { "subject": ...'></textarea>
+    <p class="error" id="importError"></p>
+    <button class="btn" data-a="importText">Import questions</button>
+  </section>
+  <section class="card">
+    <h2>Or upload a pack file</h2>
+    <input type="file" accept=".json,.txt,application/json,text/plain" data-change="importFile">
+  </section>`;
+}
+
+function renderSettings() {
+  return `${header(true)}
+  <h1>Settings and backup</h1>
+  <section class="card">
+    <label for="nameInput">Your name</label>
+    <input id="nameInput" value="${esc(S.name)}" data-change="name">
+    <label for="themeSel">Theme</label>
+    <select id="themeSel" data-change="theme">
+      ${[["auto", "Automatic"], ["light", "Light ☀️"], ["dark", "Dark 🌙"]].map(([v, l]) => `<option value="${v}" ${S.theme === v ? "selected" : ""}>${l}</option>`).join("")}
+    </select>
+  </section>
+  <section class="card">
+    <h2>Backup 💾</h2>
+    <p class="muted">Your questions and progress are saved on this phone. Download a backup now and then, so nothing is lost if you change phones or clear your browser.</p>
+    <button class="btn" data-a="backup">⬇️ Download backup</button>
+    <label>Restore from a backup file (replaces everything)</label>
+    <input type="file" accept=".json,application/json" data-change="restore">
+  </section>
+  <section class="card">
+    <h2>Offline status</h2>
+    <p class="muted" id="offlineStatus">${"serviceWorker" in navigator && navigator.serviceWorker.controller ? "✅ Ready to work without Wi-Fi" : "⏳ Open the app once more with internet to finish getting ready for offline use"}</p>
+  </section>
+  <section class="card">
+    <h2>Start fresh</h2>
+    <button class="btn danger" data-a="reset">🗑️ Delete everything</button>
+  </section>`;
+}
+
+/* ===================== Quiz ===================== */
+function prepare(q) {
+  const order = shuffle(q.options.map((_, i) => i));
+  return { q, opts: order.map((i) => q.options[i]), correct: order.indexOf(q.answer) };
+}
+function startQuiz(title, qs, mode = "practice", minutes) {
+  quiz = { title, mode, minutes, queue: qs.map(prepare), index: 0, picked: null, correct: 0, answered: 0, requeued: new Set(), exam: {}, finished: false, endsAt: minutes ? Date.now() + minutes * 60000 : 0, back: view };
+  view = { name: "quiz" };
+  clearInterval(timerHandle);
+  if (mode === "exam" && minutes) timerHandle = setInterval(tick, 1000);
+  render();
+}
+function mock(qs, title) { const p = shuffle(qs).slice(0, 30); startQuiz(title, p, "exam", Math.max(5, p.length)); }
+function tick() {
+  if (!quiz || quiz.finished || quiz.mode !== "exam" || !quiz.endsAt) { clearInterval(timerHandle); return; }
+  const left = Math.max(0, Math.round((quiz.endsAt - Date.now()) / 1000));
+  const el = document.getElementById("timer");
+  if (el) { el.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; el.classList.toggle("low", left < 60); }
+  if (left <= 0) submitExam();
+}
+function submitExam() {
+  clearInterval(timerHandle);
+  let c = 0;
+  quiz.queue.forEach((p, i) => { const ch = quiz.exam[i]; const ok = ch === p.correct; if (ok) c++; if (ch !== undefined) recordAnswer(p.q.id, ok, "unsure"); });
+  quiz.correct = c; quiz.answered = quiz.queue.length; quiz.finished = true;
+  render();
+}
+function cheer(p) {
+  if (p >= 85) return "Outstanding work, Mr. Sahim! You are exam ready 🏆🎉";
+  if (p >= 70) return "Great job! A little more revision and you will master this 💪🔥";
+  if (p >= 50) return "Good effort! Review the explanations and try again 📚✨";
+  return "Every expert was once a beginner. Keep going, you are learning 🌱💙";
+}
+function renderQuiz() {
+  const z = quiz;
+  if (!z.queue.length) return `<section class="card center"><div class="big">🎉</div><h2>Nothing to answer here</h2><p class="muted">Import more questions or try another mode.</p><button class="btn" data-a="exitQuiz">Back home</button></section>`;
+  if (z.finished) {
+    const pct = z.answered ? Math.round((z.correct / z.answered) * 100) : 0;
+    return `<section class="card center">
+      <div class="big">${pct >= 70 ? "🏆" : "📚"}</div><h1 style="font-size:2.3rem">${pct}%</h1>
+      <p class="muted">${z.correct} correct out of ${z.answered} answered</p>
+      <p><b>${cheer(pct)}</b></p>
+      <p class="countdown">🔥 ${currentStreak()} day streak · ${S.answeredToday} answered today</p>
+      <button class="btn" data-a="exitQuiz">Back home</button>
+    </section>
+    ${z.mode === "exam" ? `<h2>Review your answers</h2>${z.queue.map((p, i) => {
+      const ch = z.exam[i], ok = ch === p.correct;
+      return `<div class="review-item"><b>${ok ? `<span class="okc">✔</span>` : `<span class="badc">✘</span>`} ${i + 1}. ${esc(p.q.question)}</b>
+        ${ok ? "" : `<span class="small">Your answer: ${ch === undefined ? "Not answered" : esc(p.opts[ch])}</span>`}
+        <span>Correct answer: <b>${esc(p.opts[p.correct])}</b></span>
+        ${p.q.explanation ? `<span class="small">${esc(p.q.explanation)}</span>` : ""}</div>`;
+    }).join("")}` : ""}`;
+  }
+  const cur = z.queue[z.index];
+  const bm = !!S.progress[cur.q.id]?.bookmarked;
+  const ch = z.exam[z.index];
+  const done = z.index + (z.picked !== null ? 1 : 0);
+  const right = z.picked === cur.correct;
+  return `<div class="qtop">
+      <button class="btn ghost" data-a="exitQuiz" aria-label="Leave quiz">✕</button>
+      <div class="mid"><b>${esc(z.title)}</b><span class="small">Question ${z.index + 1} of ${z.queue.length}</span></div>
+      ${z.mode === "exam" && z.minutes ? `<span class="timer" id="timer">⏱ …</span>` : `<button class="btn ghost" data-a="bookmark" aria-label="Bookmark">${bm ? "🔖" : "🏷️"}</button>`}
+    </div>
+    ${bar((done / z.queue.length) * 100)}
+    <section class="card">
+      ${cur.q.highYield ? `<span class="badge">🔥 High yield</span>` : ""}
+      <div class="question">${esc(cur.q.question)}</div>
+      <div class="opts">${cur.opts.map((o, i) => {
+        let c = "";
+        if (z.mode === "practice" && z.picked !== null) c = i === cur.correct ? "correct" : i === z.picked ? "wrong" : "dim";
+        if (z.mode === "exam" && ch === i) c = "selected";
+        return `<button class="opt ${c}" data-a="${z.mode === "practice" ? "pick" : "examPick"}" data-i="${i}"><span class="l">${LETTERS[i]}</span><span>${esc(o)}</span></button>`;
+      }).join("")}</div>
+      ${z.mode === "practice" && z.picked !== null ? `<div class="fb ${right ? "ok" : "bad"}">
+        <b>${right ? "Correct! ✅" : "Not quite ❌ — this one will come back again"}</b>
+        ${right ? "" : `<p>Correct answer: <b>${esc(cur.opts[cur.correct])}</b></p>`}
+        ${cur.q.explanation ? `<p>${esc(cur.q.explanation)}</p>` : ""}
+      </div>` : ""}
+    </section>
+    ${z.mode === "practice" && z.picked !== null && right ? `<p class="small" style="text-align:center">How sure were you?</p>
+      <div class="conf"><button class="btn outline" data-a="conf" data-c="guessed">🤞 Guessed</button><button class="btn outline" data-a="conf" data-c="unsure">🤔 Unsure</button><button class="btn" data-a="conf" data-c="sure">😎 Sure</button></div>` : ""}
+    ${z.mode === "practice" && z.picked !== null && !right ? `<button class="btn full" data-a="next">Next question</button>` : ""}
+    ${z.mode === "exam" ? `<div class="row">
+      <button class="btn outline" data-a="examPrev" ${z.index === 0 ? "disabled" : ""}>Previous</button>
+      ${z.index + 1 < z.queue.length ? `<button class="btn" data-a="examNext">Next</button>` : `<button class="btn" data-a="submitExam">Submit (${Object.keys(z.exam).length}/${z.queue.length})</button>`}
+    </div>` : ""}`;
+}
+
+/* ===================== Render ===================== */
+function render() {
+  applyTheme();
+  const app = document.getElementById("app");
+  const views = { home: renderHome, subject: renderSubject, topic: renderTopic, import: renderImport, settings: renderSettings, quiz: renderQuiz };
+  app.innerHTML = (views[view.name] || renderHome)();
+  if (view.name === "quiz") tick();
+}
+
+/* ===================== Actions ===================== */
+function downloadFile(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function runImport(text) {
+  try {
+    const r = importPack(text);
+    view = { name: "home" }; render();
+    toast(`Imported ${r.questions} questions 🎉 (${r.topics} new topics${r.skipped ? `, ${r.skipped} skipped` : ""})`);
+  } catch (e) {
+    const el = document.getElementById("importError");
+    if (el) el.textContent = e.message; else toast(e.message);
+  }
+}
+const subjectQs = (id) => S.questions.filter((q) => q.subjectId === id);
+const actions = {
+  go: (el) => { view = { name: el.dataset.v }; addOpen = false; render(); window.scrollTo(0, 0); },
+  subject: (el) => { view = { name: "subject", id: el.dataset.id }; render(); window.scrollTo(0, 0); },
+  topic: (el) => { view = { name: "topic", id: el.dataset.id }; render(); window.scrollTo(0, 0); },
+  toggleAdd: () => { addOpen = !addOpen; render(); },
+  addSubject: () => {
+    const name = document.getElementById("newName").value.trim();
+    if (!name) return toast("Type the subject name first ✍️");
+    S.subjects.push({ id: newId(), name, year: Number(document.getElementById("newYear").value), semester: Number(document.getElementById("newSem").value), createdAt: Date.now() });
+    addOpen = false; save(); toast("Subject added 📚");
+  },
+  starter: () => { const r = importPack(JSON.stringify(STARTER)); render(); toast(`Loaded ${r.questions} sample questions 🎉`); },
+  daily: () => { const now = Date.now(); startQuiz("Daily review", orderForStudy(S.questions.filter((q) => isDue(S.progress[q.id], now))).slice(0, 30)); },
+  weak: () => startQuiz("Weak topics", shuffle(S.questions.filter((q) => isWeak(S.progress[q.id]))).slice(0, 30)),
+  hy: () => startQuiz("High yield", shuffle(S.questions.filter((q) => q.highYield)).slice(0, 30)),
+  bm: () => startQuiz("Bookmarks", shuffle(S.questions.filter((q) => S.progress[q.id]?.bookmarked))),
+  mockAll: () => mock(S.questions, "Mixed mock exam"),
+  practiseSubject: () => { const s = S.subjects.find((x) => x.id === view.id); startQuiz(s.name, orderForStudy(subjectQs(s.id)).slice(0, 40)); },
+  mockSubject: () => { const s = S.subjects.find((x) => x.id === view.id); mock(subjectQs(s.id), `${s.name} mock exam`); },
+  practiseTopic: () => { const t = S.topics.find((x) => x.id === view.id); startQuiz(t.name, orderForStudy(S.questions.filter((q) => q.topicId === t.id))); },
+  deleteSubject: () => {
+    const s = S.subjects.find((x) => x.id === view.id);
+    if (!confirm(`Delete ${s.name} and all its questions?`)) return;
+    const gone = new Set(subjectQs(s.id).map((q) => q.id));
+    gone.forEach((id) => delete S.progress[id]);
+    S.subjects = S.subjects.filter((x) => x.id !== s.id);
+    S.topics = S.topics.filter((t) => t.subjectId !== s.id);
+    S.questions = S.questions.filter((q) => q.subjectId !== s.id);
+    view = { name: "home" }; save();
+  },
+  copyInstructions: async () => {
+    try { await navigator.clipboard.writeText(CLAUDE_INSTRUCTIONS); toast("Instructions copied 📋 Paste them to Claude with your notes"); }
+    catch (e) { toast("Could not copy. Open 'See the instructions' and copy them yourself."); }
+  },
+  importText: () => { const t = document.getElementById("packText").value; if (t.trim()) runImport(t); },
+  backup: () => { downloadFile(`sahim-study-backup-${dayKey(new Date())}.json`, JSON.stringify(S)); toast("Backup downloaded 💾"); },
+  reset: () => { if (confirm("Delete all subjects, questions and progress? Download a backup first if unsure.")) { S = empty(); save(); toast("Everything was cleared"); } },
+  install: async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; render(); },
+  // quiz
+  exitQuiz: () => { clearInterval(timerHandle); view = quiz?.back?.name === "quiz" ? { name: "home" } : quiz?.back || { name: "home" }; quiz = null; render(); window.scrollTo(0, 0); },
+  bookmark: () => { const id = quiz.queue[quiz.index].q.id; const p = S.progress[id] || { due: Date.now(), interval: 0, reps: 0, correct: 0, wrong: 0 }; S.progress[id] = { ...p, bookmarked: !p.bookmarked }; save(); },
+  pick: (el) => {
+    const z = quiz; if (z.picked !== null) return;
+    const i = Number(el.dataset.i), cur = z.queue[z.index];
+    z.picked = i; z.answered++;
+    if (i === cur.correct) z.correct++;
+    else {
+      recordAnswer(cur.q.id, false, "guessed");
+      if (!z.requeued.has(cur.q.id)) { z.requeued.add(cur.q.id); z.queue.push(prepare(cur.q)); }
+    }
+    render();
+  },
+  conf: (el) => { recordAnswer(quiz.queue[quiz.index].q.id, true, el.dataset.c); actions.next(); },
+  next: () => { const z = quiz; z.picked = null; if (z.index + 1 >= z.queue.length) z.finished = true; else z.index++; render(); window.scrollTo(0, 0); },
+  examPick: (el) => { quiz.exam[quiz.index] = Number(el.dataset.i); render(); },
+  examPrev: () => { quiz.index--; render(); },
+  examNext: () => { quiz.index++; render(); window.scrollTo(0, 0); },
+  submitExam: () => submitExam(),
+};
+const changes = {
+  examDate: (el) => { const s = S.subjects.find((x) => x.id === view.id); s.examDate = el.value || undefined; save(); },
+  name: (el) => { S.name = el.value.trim() || "Mr. Sahim"; save(); },
+  theme: (el) => { S.theme = el.value; save(); },
+  importFile: async (el) => { const f = el.files[0]; if (f) runImport(await f.text()); },
+  restore: async (el) => {
+    const f = el.files[0]; if (!f) return;
+    try {
+      const p = JSON.parse(cleanJson(await f.text()));
+      if (!Array.isArray(p.subjects) || !Array.isArray(p.questions)) throw new Error();
+      S = { ...empty(), ...p, version: 1 }; save(); toast("Backup restored ✅");
+    } catch (e) { toast("This is not a backup from Sahim's Study App."); }
+  },
+};
+document.addEventListener("click", (e) => { const el = e.target.closest("[data-a]"); if (el && !el.disabled && actions[el.dataset.a]) actions[el.dataset.a](el); });
+document.addEventListener("change", (e) => { const el = e.target.closest("[data-change]"); if (el && changes[el.dataset.change]) changes[el.dataset.change](el); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; if (view.name === "home") render(); });
+window.addEventListener("appinstalled", () => { installEvent = null; toast("Installed! Find Sahim's Study App on your home screen 🎓"); render(); });
+
+/* ===================== Offline ===================== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  });
+}
+render();
+</script>
+</body>
+</html>
